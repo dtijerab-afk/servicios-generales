@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-cond: "Barlow Condensed", "Arial Narrow", "Barlow", sans-serif;
+  --color-mega-blue: #0B3A82;
+  --color-mega-blue-dark: #072A60;
+  --color-mega-red: #D71920;
+  --color-mega-paper: #F3F5F9;
+  --color-mega-backdrop: #DDE3EC;
+  --color-mega-ink: #1E1A1A;
+  --color-mega-gray: #6B6363;
+  --color-mega-line: #DCE2EC;
+  --color-mega-ok: #1F8A4C;
+  --color-mega-warn: #E0A100;
+  --color-mega-bad: #C8102E;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 90px);
+  }
+
+  body {
+    margin: 0;
+    background-color: #DDE3EC;
+    color: #1E1A1A;
+    font-family: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  .font-cond {
+    font-family: "Barlow Condensed", "Arial Narrow", "Barlow", sans-serif;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus,
+  button:focus-visible {
+    outline: 3px solid #f2b8c2;
+    outline-offset: 1px;
+  }
+}
+
+.safe-top {
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+}
+
+.safe-top-modal {
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+}
+
+.safe-bottom-modal {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}

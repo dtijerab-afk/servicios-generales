@@ -1,0 +1,6 @@
+{
+  "name": "Reporte de Inspección de Carnes · Megatiendas",
+  "description": "Aplicación de inspección y auditoría de aseo en tiendas Megatiendas con puntaje en tiempo real, evidencia fotográfica, firmas digitales, historial local y exportación a PDF.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
