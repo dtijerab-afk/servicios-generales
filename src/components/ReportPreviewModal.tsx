@@ -80,9 +80,13 @@ export function ReportPreviewModal({
         pdfDataRef.current = result;
 
         if (payload.autoDownload) {
-          triggerBlobDownload(result.blob, result.filename);
+          const outcome = triggerBlobDownload(result.blob, result.filename);
           setStatusOk(true);
-          setStatusMsg("PDF descargado. Lo encuentras en Descargas o en Archivos.");
+          setStatusMsg(
+            outcome === "opened"
+              ? "PDF listo. Si no se abrió, toca «Descargar PDF» o «Compartir PDF»."
+              : "PDF descargado. Lo encuentras en Descargas o en Archivos."
+          );
         } else if (payload.savedOk === true) {
           setStatusOk(true);
           setStatusMsg("Reporte guardado en el teléfono.");
@@ -95,7 +99,8 @@ export function ReportPreviewModal({
           setStatusMsg("");
         }
         return result;
-      } catch {
+      } catch (err) {
+        console.error("Error generating PDF:", err);
         if (!cancelled) {
           setStatusOk(false);
           setStatusMsg("No se pudo generar el PDF. Intenta de nuevo.");
@@ -144,43 +149,73 @@ export function ReportPreviewModal({
         setStatusMsg("No se pudo descargar. Intenta de nuevo.");
         return;
       }
-      triggerBlobDownload(pdf.blob, pdf.filename);
+      const outcome = triggerBlobDownload(pdf.blob, pdf.filename);
       setStatusOk(true);
-      setStatusMsg("PDF descargado. Lo encuentras en Descargas o en Archivos.");
-    } catch {
+      setStatusMsg(
+        outcome === "opened"
+          ? "PDF abierto. Usa el botón de compartir para guardarlo en Archivos."
+          : "PDF descargado. Lo encuentras en Descargas o en Archivos."
+      );
+    } catch (err) {
+      console.error("Error downloading PDF:", err);
       setStatusOk(false);
-      setStatusMsg("No se pudo descargar. Intenta de nuevo.");
+      setStatusMsg("No se pudo descargar. Intenta con «Compartir PDF».");
     }
   };
 
   const handleSharePdf = async () => {
+    const hadPdfReady = Boolean(pdfDataRef.current);
     try {
-      const pdf = await ensurePdfReady();
+      const pdf = hadPdfReady ? pdfDataRef.current : await ensurePdfReady();
       if (!pdf) {
         setStatusOk(false);
         setStatusMsg("No se pudo preparar el PDF. Intenta de nuevo.");
         return;
       }
-      const file = new File([pdf.blob], pdf.filename, { type: "application/pdf" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        setStatusMsg("");
-        try {
-          await navigator.share({
-            files: [file],
-            title: pdf.filename,
-            text: buildSummaryText(),
-          });
-        } catch (err) {
-          if (err instanceof Error && err.name !== "AbortError") {
-            setStatusOk(false);
-            setStatusMsg("No se pudo compartir aquí. Usa Descargar PDF.");
-          }
-        }
-      } else {
+
+      if (typeof navigator.share !== "function") {
         setStatusOk(false);
         setStatusMsg("Este navegador no permite compartir archivos. Usa Descargar PDF.");
+        return;
       }
-    } catch {
+
+      const file = new File([pdf.blob], pdf.filename, { type: "application/pdf" });
+      if (navigator.canShare && !navigator.canShare({ files: [file] })) {
+        setStatusOk(false);
+        setStatusMsg("Este navegador no permite compartir archivos. Usa Descargar PDF.");
+        return;
+      }
+
+      setStatusMsg("");
+      try {
+        await navigator.share({
+          files: [file],
+          title: pdf.filename,
+          text: buildSummaryText(),
+        });
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") {
+          return;
+        }
+        if (err instanceof Error && err.name === "NotAllowedError" && !hadPdfReady) {
+          setStatusOk(true);
+          setStatusMsg("PDF listo. Toca «Compartir PDF» una vez más para abrir el menú.");
+          return;
+        }
+        // Fallback: some Android/iOS share targets reject combining files with text/title
+        try {
+          await navigator.share({ files: [file] });
+        } catch (fallbackErr) {
+          if (fallbackErr instanceof Error && fallbackErr.name === "AbortError") {
+            return;
+          }
+          console.error("Error sharing PDF:", fallbackErr);
+          setStatusOk(false);
+          setStatusMsg("No se pudo compartir aquí. Usa Descargar PDF.");
+        }
+      }
+    } catch (err) {
+      console.error("Error preparing PDF to share:", err);
       setStatusOk(false);
       setStatusMsg("No se pudo compartir aquí. Usa Descargar PDF.");
     }
